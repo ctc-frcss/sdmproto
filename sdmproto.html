@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Vocabulary Tools</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* General Body Styling */
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* Disable tap highlight on mobile */
+        }
+        
+        /* Main content padding to avoid overlap with fixed nav */
+        main {
+            padding-bottom: 80px;
+        }
+
+        /* Styles for the Tab Bar */
+        .tab-nav {
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .tab-btn {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .tab-btn.active {
+            color: #3b82f6; /* blue-500 */
+            transform: translateY(-4px);
+        }
+        .tab-btn.active .tab-indicator {
+            width: 24px;
+            height: 4px;
+            background-color: #3b82f6;
+            border-radius: 2px;
+        }
+
+        /* --- NEW: Style for the TTS Toggle Switch --- */
+        #tts-toggle:checked ~ .block {
+            background-color: #2563eb; /* A nice blue color */
+        }
+        #tts-toggle:checked ~ .dot {
+            transform: translateX(1.5rem); /* Moves the dot to the right */
+        }
+
+        /* Styles from vocabsubmit.html */
+        .output-container {
+            height: 12rem; /* Fixed height for stable layout */
+        }
+
+        /* --- Styles adapted from sdmquiz.html for dark theme --- */
+        #quiz-tab-content {
+            --bg: #111827; /* gray-900 */
+            --card: #1f2937; /* gray-800 */
+            --text: #d1d5db; /* gray-300 */
+            --muted: #6b7280; /* gray-500 */
+            --accent: #3b82f6; /* blue-500 */
+            --border: #374151; /* gray-700 */
+            --correct-bg: #14532d; /* green-900 */
+            --correct-text: #6ee7b7; /* green-300 */
+            --incorrect-bg: #991b1b; /* red-800 */
+            --incorrect-text: #fca5a5; /* red-300 */
+        }
+
+        .quiz-wrap {
+            max-width: 980px;
+            margin: 1rem auto;
+            padding: 0 1rem;
+        }
+        
+        .quiz-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
+            overflow: hidden;
+            transition: background .3s, border-color .3s;
+            position: relative;
+        }
+
+        .quiz-card header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #f3f4f6; /* gray-100 */
+        }
+        
+        .quiz-controls {
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .quiz-main {
+            padding: 2rem 1.25rem;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .quiz-card-footer {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--muted);
+            font-size: 0.875rem;
+        }
+
+        .quiz-slider {
+            -webkit-appearance: none;
+            width: 100%; height: 6px;
+            background: var(--border);
+            outline: none; opacity: 0.7;
+            -webkit-transition: .2s; transition: opacity .2s;
+            border-radius: 3px;
+        }
+        .quiz-slider:hover { opacity: 1; }
+        .quiz-slider::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none;
+            width: 18px; height: 18px; background: var(--accent);
+            cursor: pointer; border-radius: 50%; border: 2px solid var(--card);
+        }
+        .quiz-slider::-moz-range-thumb {
+            width: 18px; height: 18px; background: var(--accent);
+            cursor: pointer; border-radius: 50%; border: 2px solid var(--card);
+        }
+
+        .quiz-btn-primary {
+            background-color: var(--accent);
+            color: white; padding: 10px 20px;
+            border-radius: 9999px; font-weight: 600;
+            border: none; cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .quiz-btn-primary:hover { background-color: #1d4ed8; /* blue-700 */ }
+        
+        .quiz-input-text {
+            border: 1px solid var(--border);
+            padding: 0.75rem 1rem; border-radius: 8px;
+            background-color: #111827; /* gray-900 */
+            color: var(--text); width: 100%;
+        }
+        .quiz-input-text:focus {
+            outline: none; border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+        }
+        
+        .quiz-voice-select {
+            border: 1px solid var(--border);
+            padding: 8px 12px; border-radius: 8px;
+            background-color: #111827; /* gray-900 */
+            color: var(--text); cursor: pointer;
+        }
+
+        .quiz-message-box {
+            padding: 1rem; border-radius: 8px; margin-top: 1rem;
+        }
+        
+        .quiz-correct {
+            background-color: var(--correct-bg); color: var(--correct-text);
+            border: 1px solid var(--correct-text);
+        }
+        .quiz-incorrect {
+            background-color: var(--incorrect-bg); color: var(--incorrect-text);
+            border: 1px solid var(--incorrect-text);
+        }
+        .quiz-word-display {
+            font-size: 3rem; font-weight: bold; margin-bottom: 1rem;
+            display: none; color: #f9fafb; /* gray-50 */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200">
+
+    <main>
+        <!-- Tab 1 Content: Dictionary/Submitter -->
+        <div id="dictionary-tab-content" class="tab-content p-4">
+            <div class="w-full max-w-3xl bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-8 space-y-6 mx-auto">
+                <div class="text-center">
+                    <h1 class="text-3xl md:text-4xl font-bold text-white">英漢單字辭典與提交</h1>
+                    <p class="text-gray-400 mt-2">Dictionary, Translator & Submitter</p>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="dict-class-select" class="block text-sm font-medium text-gray-400 mb-2">班級 (Class)</label>
+                        <select id="dict-class-select" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-base text-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></select>
+                    </div>
+                    <div>
+                        <label for="dict-class-no-select" class="block text-sm font-medium text-gray-400 mb-2">學號 (Student No.)</label>
+                        <select id="dict-class-no-select" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-base text-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"></select>
+                    </div>
+                </div>
+                <div>
+                    <label for="dict-english-input" class="block text-sm font-medium text-gray-400 mb-2">請輸入英文單字 (English Word)</label>
+                    <input type="text" id="dict-english-input" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-3 text-base text-gray-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition" placeholder="Enter an English word...">
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <button id="dict-translate-btn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 ease-in-out transform hover:scale-105 flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+                        <span>查詢 (Look up)</span>
+                    </button>
+                    <button id="dict-clear-btn" class="flex-1 bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300">清除 (Clear)</button>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="dict-chinese-output" class="block text-sm font-medium text-gray-400 mb-2">中文翻譯 (Chinese)</label>
+                        <div class="output-container w-full bg-gray-900 border border-gray-700 rounded-lg p-3 relative flex items-center justify-center overflow-y-auto">
+                             <div id="dict-loading-spinner-translate" class="hidden absolute"><svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>
+                            <pre id="dict-chinese-output" class="w-full h-full text-base text-gray-200 whitespace-pre-wrap break-words"></pre>
+                            <button id="dict-copy-btn" class="hidden absolute top-2 right-2 p-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition" title="複製到剪貼簿"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="dict-english-definition" class="block text-sm font-medium text-gray-400 mb-2">英文釋義 (English Definition)</label>
+                        <div class="output-container w-full bg-gray-900 border border-gray-700 rounded-lg p-3 relative flex items-center justify-center overflow-y-auto">
+                             <div id="dict-loading-spinner-dict" class="hidden absolute"><svg class="animate-spin h-8 w-8 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>
+                            <pre id="dict-english-definition" class="w-full h-full text-sm text-gray-300 whitespace-pre-wrap break-words"></pre>
+                        </div>
+                    </div>
+                </div>
+                <div class="border-t border-gray-700 pt-6">
+                     <button id="dict-submit-btn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center gap-2 disabled:bg-gray-500 disabled:cursor-not-allowed" disabled>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                        <span id="dict-submit-btn-text">提交到 Google Sheet (Submit)</span>
+                    </button>
+                </div>
+                <div id="dict-message-area" class="hidden text-center px-4 py-3 rounded-lg">
+                    <p id="dict-message-text"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2 Content: Spelling Quiz -->
+        <div id="quiz-tab-content" class="tab-content hidden">
+            <div class="quiz-wrap">
+                <div class="quiz-card">
+                    <header>
+                        <div class="text-xl font-bold">英中拼字測驗器</div>
+                    </header>
+                    <div class="quiz-controls">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+                            <div class="flex items-center space-x-2">
+                                <label for="quiz-voice" class="text-sm font-medium text-gray-400">語音</label>
+                                <select id="quiz-voice" class="quiz-voice-select flex-grow"></select>
+                            </div>
+                            <div>
+                                <label for="quiz-rate" class="text-sm font-medium text-gray-400">語速: <span id="quiz-rateVal">1.0</span></label>
+                                <input type="range" id="quiz-rate" class="quiz-slider" min="0.5" max="1.5" step="0.1" value="1.0">
+                            </div>
+                            <div>
+                                <label for="quiz-pitch" class="text-sm font-medium text-gray-400">音調: <span id="quiz-pitchVal">1.0</span></label>
+                                <input type="range" id="quiz-pitch" class="quiz-slider" min="0.6" max="1.6" step="0.1" value="1.0">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-center my-4">
+                            <label for="tts-toggle" class="flex items-center cursor-pointer">
+                                <span class="mr-3 text-sm font-medium text-gray-400">Browser Voice</span>
+                                <div class="relative">
+                                    <input type="checkbox" id="tts-toggle" class="sr-only">
+                                    <div class="block bg-gray-600 w-14 h-8 rounded-full"></div>
+                                    <div class="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition"></div>
+                                </div>
+                                <span class="ml-3 text-sm font-medium text-blue-400">Cloud Voice (Natural)</span>
+                            </label>
+                        </div>
+                        <textarea id="quiz-words" class="quiz-input-text h-32" style="display:none;"></textarea>
+                        <div class="flex justify-center items-center flex-wrap mt-4 gap-2">
+                            <button id="quiz-startBtn" class="quiz-btn-primary">開始測驗</button>
+                            <button id="quiz-stopBtn" class="quiz-btn-primary" style="display:none;">停止</button>
+                            <button id="quiz-nextBtn" class="quiz-btn-primary" style="display:none;">下一個</button>
+                            <button id="quiz-repeatBtn" class="quiz-btn-primary" style="display:none;">重播</button>
+                            <button id="quiz-testSoundBtn" class="quiz-btn-primary">測試語音</button>
+                        </div>
+                    </div>
+                    <div class="quiz-main">
+                        <div id="quiz-statusMessage" class="text-center text-gray-400 text-lg mb-4">單字列表正在自動載入中...</div>
+                        <img id="quiz-wordImage" class="mt-4 mb-4 rounded-lg shadow-md" style="display:none; max-width: 300px; max-height: 200px; object-fit: cover; margin-left: auto; margin-right: auto;">
+                        <div id="quiz-definitionDisplay" class="text-center text-gray-400 text-md mb-4 px-4" style="display:none;"></div>
+                        <div id="quiz-wordDisplay" class="quiz-word-display"></div>
+                        <div class="w-full max-w-sm flex flex-col items-center">
+                            <input type="text" id="quiz-answerInput" class="quiz-input-text text-center text-2xl" placeholder="在這裡輸入答案" style="display:none;">
+                            <button id="quiz-submitBtn" class="quiz-btn-primary mt-4" style="display:none;">提交</button>
+                        </div>
+                        <div id="quiz-resultMessage" class="quiz-message-box w-full max-w-sm text-center" style="display:none;"></div>
+                        <button id="quiz-restartBtn" class="quiz-btn-primary mt-4" style="display:none;">再來一次</button>
+                    </div>
+                    <footer class="quiz-card-footer">
+                        <div>使用瀏覽器內建語音</div>
+                        <div>無需安裝 · 離線可用</div>
+                    </footer>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="tab-nav fixed bottom-0 left-0 right-0 h-16 bg-gray-800 border-t border-gray-700 flex justify-around items-center">
+        <button id="dictionary-tab-btn" class="tab-btn active flex flex-col items-center justify-center text-gray-400 w-full h-full">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            <span class="text-xs mt-1">Dictionary</span>
+            <div class="tab-indicator mt-1"></div>
+        </button>
+        <button id="quiz-tab-btn" class="tab-btn flex flex-col items-center justify-center text-gray-400 w-full h-full">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
+            <span class="text-xs mt-1">Quiz</span>
+            <div class="tab-indicator mt-1"></div>
+        </button>
+    </nav>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- TAB SWITCHING LOGIC ---
+            const dictionaryTabBtn = document.getElementById('dictionary-tab-btn');
+            const quizTabBtn = document.getElementById('quiz-tab-btn');
+            const dictionaryContent = document.getElementById('dictionary-tab-content');
+            const quizContent = document.getElementById('quiz-tab-content');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            let quizInitialized = false;
+
+            function switchTab(activeBtn) {
+                tabBtns.forEach(btn => btn.classList.remove('active'));
+                activeBtn.classList.add('active');
+
+                if (activeBtn.id === 'dictionary-tab-btn') {
+                    dictionaryContent.classList.remove('hidden');
+                    quizContent.classList.add('hidden');
+                    document.title = 'Dictionary | Vocab Tools';
+                } else {
+                    dictionaryContent.classList.add('hidden');
+                    quizContent.classList.remove('hidden');
+                    document.title = 'Spelling Quiz | Vocab Tools';
+                    // Initialize quiz app only on first view to save resources
+                    if (!quizInitialized) {
+                        initQuizApp();
+                        quizInitialized = true;
+                    }
+                }
+            }
+            
+            dictionaryTabBtn.addEventListener('click', () => switchTab(dictionaryTabBtn));
+            quizTabBtn.addEventListener('click', () => switchTab(quizTabBtn));
+
+
+            // --- DICTIONARY APP LOGIC (namespaced with dict_) ---
+            function initDictionaryApp() {
+                const classSelect = document.getElementById('dict-class-select');
+                const classNoSelect = document.getElementById('dict-class-no-select');
+                const englishInput = document.getElementById('dict-english-input');
+                const translateBtn = document.getElementById('dict-translate-btn');
+                const clearBtn = document.getElementById('dict-clear-btn');
+                const chineseOutput = document.getElementById('dict-chinese-output');
+                const englishDefinitionOutput = document.getElementById('dict-english-definition');
+                const loadingSpinnerTranslate = document.getElementById('dict-loading-spinner-translate');
+                const loadingSpinnerDict = document.getElementById('dict-loading-spinner-dict');
+                const messageArea = document.getElementById('dict-message-area');
+                const messageText = document.getElementById('dict-message-text');
+                const copyBtn = document.getElementById('dict-copy-btn');
+                const submitBtn = document.getElementById('dict-submit-btn');
+                const submitBtnText = document.getElementById('dict-submit-btn-text');
+
+                function dict_populateClassDropdown() {
+                    const classes = ['A', 'B', 'C', 'D', 'E'];
+                    let options = '<option value="">-- 請選擇班級 --</option>';
+                    for (let i = 1; i <= 6; i++) {
+                        classes.forEach(c => {
+                            const className = `${i}${c}`;
+                            options += `<option value="${className}">${className}</option>`;
+                        });
+                    }
+                    classSelect.innerHTML = options;
+                }
+
+                function dict_populateClassNoDropdown() {
+                    let options = '<option value="">-- 請選擇學號 --</option>';
+                    for (let i = 1; i <= 36; i++) {
+                        options += `<option value="${i}">${i}</option>`;
+                    }
+                    classNoSelect.innerHTML = options;
+                }
+                
+                dict_populateClassDropdown();
+                dict_populateClassNoDropdown();
+
+                translateBtn.addEventListener('click', dict_handleTranslate);
+                clearBtn.addEventListener('click', dict_handleClear);
+                copyBtn.addEventListener('click', dict_handleCopy);
+                submitBtn.addEventListener('click', dict_handleSubmit);
+                englishInput.addEventListener('keydown', (event) => {
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                        dict_handleTranslate();
+                    }
+                });
+
+                function dict_handleClear() {
+                    englishInput.value = '';
+                    chineseOutput.textContent = '';
+                    englishDefinitionOutput.textContent = '';
+                    dict_hideMessage();
+                    dict_hideCopyButton();
+                    submitBtn.disabled = true;
+                    classSelect.value = '';
+                    classNoSelect.value = '';
+                }
+
+                function dict_handleCopy() {
+                    if (chineseOutput.textContent) {
+                        const textArea = document.createElement("textarea");
+                        textArea.value = chineseOutput.textContent;
+                        textArea.style.position = "fixed";
+                        document.body.appendChild(textArea);
+                        textArea.focus();
+                        textArea.select();
+                        try {
+                            document.execCommand('copy');
+                            copyBtn.title = '已複製!';
+                            setTimeout(() => { copyBtn.title = '複製到剪貼簿'; }, 2000);
+                        } catch (err) {
+                            dict_showMessage('複製失敗，您的瀏覽器可能不支援此功能。', 'error');
+                        }
+                        document.body.removeChild(textArea);
+                    }
+                }
+
+                async function dict_handleTranslate() {
+                    const textToTranslate = englishInput.value.trim();
+                    if (!textToTranslate) {
+                        dict_showMessage('請先輸入需要查詢的英文單字。', 'error');
+                        return;
+                    }
+                    dict_showLoading();
+                    dict_hideMessage();
+                    chineseOutput.textContent = '';
+                    englishDefinitionOutput.textContent = '';
+                    dict_hideCopyButton();
+                    submitBtn.disabled = true;
+
+                    const translationApiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(textToTranslate)}&langpair=en|zh-TW`;
+                    const dictionaryApiUrl = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(textToTranslate)}`;
+
+                    const translationPromise = fetch(translationApiUrl);
+                    const dictionaryPromise = fetch(dictionaryApiUrl);
+                    let translationSuccess = false;
+
+                    try {
+                        const translationResponse = await translationPromise;
+                        if (translationResponse.ok) {
+                            const data = await translationResponse.json();
+                            const decodedText = new DOMParser().parseFromString(data.responseData?.translatedText || '', "text/html").documentElement.textContent;
+                            if (decodedText) {
+                                chineseOutput.textContent = decodedText;
+                                translationSuccess = true;
+                                dict_showCopyButton();
+                            } else {
+                                chineseOutput.textContent = '找不到中文翻譯。';
+                            }
+                        } else {
+                            chineseOutput.textContent = `翻譯服務錯誤: ${translationResponse.status}`;
+                        }
+                    } catch (error) {
+                        chineseOutput.textContent = '翻譯請求失敗。';
+                    } finally {
+                        loadingSpinnerTranslate.classList.add('hidden');
+                    }
+
+                    try {
+                        const dictionaryResponse = await dictionaryPromise;
+                        if (dictionaryResponse.ok) {
+                            const data = await dictionaryResponse.json();
+                            englishDefinitionOutput.textContent = data.map(entry => 
+                                (entry.phonetic ? `[${entry.phonetic}]\n\n` : '') +
+                                entry.meanings.map(meaning => 
+                                    `(${meaning.partOfSpeech})\n` +
+                                    meaning.definitions.map((def, index) => 
+                                        `${index + 1}. ${def.definition}\n` + (def.example ? `   e.g., "${def.example}"\n` : '')
+                                    ).join('')
+                                ).join('\n')
+                            ).join('\n---\n').trim();
+                        } else {
+                            englishDefinitionOutput.textContent = '找不到英文釋義。';
+                        }
+                    } catch (error) {
+                        englishDefinitionOutput.textContent = '查詢釋義請求失敗。';
+                    } finally {
+                        loadingSpinnerDict.classList.add('hidden');
+                    }
+
+                    if (translationSuccess) {
+                        submitBtn.disabled = false;
+                    }
+                    translateBtn.disabled = false;
+                    translateBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+
+                async function dict_handleSubmit() {
+                    const selectedClass = classSelect.value;
+                    const selectedClassNo = classNoSelect.value;
+                    const englishWord = englishInput.value.trim();
+                    const chineseWord = chineseOutput.textContent.trim();
+                    const scriptUrl = 'https://script.google.com/macros/s/AKfycbyrDqkuuFvk0HBtgyw25-cuIFGwiuLWrajm4E3OCNrIXLOo8BeXjZLwy93yXQs9g9TVNg/exec';
+
+                    if (!selectedClass || !selectedClassNo) {
+                        dict_showMessage('提交失敗：請先選擇您的班級和學號。', 'error');
+                        return;
+                    }
+                    if (!englishWord || !chineseWord || chineseWord === '找不到中文翻譯。') {
+                        dict_showMessage('提交失敗：必須要有有效的英文單字和中文翻譯。', 'error');
+                        return;
+                    }
+
+                    submitBtn.disabled = true;
+                    submitBtnText.textContent = '提交中...';
+                    try {
+                        const response = await fetch(scriptUrl, {
+                            method: 'POST', mode: 'cors',
+                            body: JSON.stringify({ class: selectedClass, classNo: selectedClassNo, english: englishWord, chinese: chineseWord }),
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+                        });
+                        const result = await response.json();
+                        if (result.status === "success") {
+                            dict_showMessage('成功提交到 Google Sheet！', 'success');
+                        } else {
+                            throw new Error(result.message || '發生未知的錯誤。');
+                        }
+                    } catch (error) {
+                        dict_showMessage(`提交失敗: ${error.message}.`, 'error');
+                    } finally {
+                        submitBtnText.textContent = '提交到 Google Sheet (Submit)';
+                        if (messageArea.textContent.includes('失敗')) submitBtn.disabled = false;
+                    }
+                }
+
+                function dict_showLoading() {
+                    loadingSpinnerTranslate.classList.remove('hidden');
+                    loadingSpinnerDict.classList.remove('hidden');
+                    translateBtn.disabled = true;
+                    translateBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+
+                function dict_showMessage(message, type = 'error') {
+                    messageText.textContent = message;
+                    messageArea.className = type === 'error' 
+                        ? 'bg-red-900/50 border border-red-500 text-red-300 px-4 py-3 rounded-lg text-sm' 
+                        : 'bg-green-900/50 border border-green-500 text-green-300 px-4 py-3 rounded-lg text-sm';
+                    messageArea.classList.remove('hidden');
+                }
+                function dict_hideMessage() { messageArea.classList.add('hidden'); }
+                function dict_showCopyButton() { if (chineseOutput.textContent) copyBtn.classList.remove('hidden'); }
+                function dict_hideCopyButton() { copyBtn.classList.add('hidden'); }
+            }
+
+
+            // --- SPELLING QUIZ APP LOGIC (namespaced with quiz_) ---
+            function initQuizApp() {
+                const synth = window.speechSynthesis;
+                const voiceSelect = document.getElementById('quiz-voice');
+                const rateSlider = document.getElementById('quiz-rate');
+                const pitchSlider = document.getElementById('quiz-pitch');
+                const rateVal = document.getElementById('quiz-rateVal');
+                const pitchVal = document.getElementById('quiz-pitchVal');
+                const ttsToggle = document.getElementById('tts-toggle'); // New toggle element
+                const wordsTextarea = document.getElementById('quiz-words');
+                const startBtn = document.getElementById('quiz-startBtn');
+                const stopBtn = document.getElementById('quiz-stopBtn');
+                const nextBtn = document.getElementById('quiz-nextBtn');
+                const repeatBtn = document.getElementById('quiz-repeatBtn');
+                const testSoundBtn = document.getElementById('quiz-testSoundBtn');
+                const statusMessage = document.getElementById('quiz-statusMessage');
+                const wordDisplay = document.getElementById('quiz-wordDisplay');
+                const answerInput = document.getElementById('quiz-answerInput');
+                const submitBtn = document.getElementById('quiz-submitBtn');
+                const resultMessage = document.getElementById('quiz-resultMessage');
+                const restartBtn = document.getElementById('quiz-restartBtn');
+                const definitionDisplay = document.getElementById('quiz-definitionDisplay');
+                const wordImage = document.getElementById('quiz-wordImage');
+                let wordList = [];
+                let currentIndex = 0;
+                let currentAudio = null; // To keep track of the playing audio
+
+                if (!synth && !ttsToggle.checked) {
+                    statusMessage.textContent = '您的瀏覽器不支援 Web Speech API。請嘗試使用Cloud Voice。';
+                    startBtn.disabled = true;
+                    return;
+                }
+
+                function quiz_populateVoiceList() {
+                    const voices = synth.getVoices().sort((a, b) => a.lang.localeCompare(b.lang));
+                    voiceSelect.innerHTML = '';
+                    const usVoices = voices.filter(v => v.lang.startsWith('en-US'));
+                    const targetVoices = usVoices.length > 0 ? usVoices : voices.filter(v => v.lang.startsWith('en'));
+                    
+                    let sandyIndex = -1;
+                    targetVoices.forEach((voice, idx) => {
+                        const option = document.createElement('option');
+                        option.textContent = `${voice.name} (${voice.lang})`;
+                        option.value = voices.indexOf(voice);
+                        voiceSelect.appendChild(option);
+                        if (voice.name.includes('Sandy')) sandyIndex = voices.indexOf(voice);
+                    });
+                    if (sandyIndex !== -1) voiceSelect.value = sandyIndex;
+                }
+
+                // --- NEW: Event listener for the toggle switch ---
+                ttsToggle.addEventListener('change', () => {
+                    const isCloud = ttsToggle.checked;
+                    // Disable controls that don't affect cloud voice
+                    voiceSelect.disabled = isCloud;
+                    pitchSlider.disabled = isCloud;
+                    
+                    // Add a visual cue for disabled state
+                    voiceSelect.classList.toggle('opacity-50', isCloud);
+                    pitchSlider.parentElement.classList.toggle('opacity-50', isCloud);
+                });
+
+
+                function quiz_speak(text, lang, onEndCallback) {
+                    // Stop any previously playing audio
+                    if (currentAudio) {
+                        currentAudio.pause();
+                        currentAudio = null;
+                    }
+                    synth.cancel();
+
+
+                    if (ttsToggle.checked) {
+                        // --- NEW: Use Cloud TTS Service ---
+                        const encodedText = encodeURIComponent(text);
+                        const audioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=${lang}&client=tw-ob`;
+                        
+                        currentAudio = new Audio(audioUrl);
+                        currentAudio.playbackRate = parseFloat(rateSlider.value);
+                        
+                        if(onEndCallback) {
+                            currentAudio.addEventListener('ended', onEndCallback, { once: true });
+                        }
+                        
+                        currentAudio.play().catch(e => console.error("Audio playback error:", e));
+
+                    } else {
+                        // --- ORIGINAL: Use Browser's Built-in TTS ---
+                        if (!text) {
+                            if(onEndCallback) onEndCallback();
+                            return;
+                        }
+
+                        const u = new SpeechSynthesisUtterance(text);
+                        const voices = synth.getVoices();
+                        const vIndex = parseInt(voiceSelect.value, 10);
+
+                        if (!isNaN(vIndex) && voices[vIndex] && voices[vIndex].lang.startsWith(lang)) {
+                            u.voice = voices[vIndex];
+                            u.lang = voices[vIndex].lang;
+                        } else {
+                            const fallbackVoice = voices.find(voice => voice.lang.startsWith(lang));
+                            if (fallbackVoice) {
+                                u.voice = fallbackVoice;
+                                u.lang = fallbackVoice.lang;
+                            } else {
+                                u.lang = lang;
+                            }
+                        }
+
+                        u.rate = parseFloat(rateSlider.value);
+                        u.pitch = parseFloat(pitchSlider.value);
+                        
+                        if (onEndCallback) {
+                            u.onend = onEndCallback;
+                        }
+
+                        u.onerror = (e) => {
+                            console.error('SpeechSynthesisUtterance.onerror', e);
+                            if(onEndCallback) onEndCallback(); // Ensure callback is called on error
+                        };
+
+                        try {
+                            synth.speak(u);
+                        } catch (error) {
+                            console.error("Failed to speak:", error);
+                            if(onEndCallback) onEndCallback();
+                        }
+                    }
+                }
+
+                async function quiz_fetchDefinition(word) {
+                    try {
+                        const response = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${word}`);
+                        if (!response.ok) return "找不到定義。";
+                        const data = await response.json();
+                        return data[0]?.meanings[0]?.definitions[0]?.definition || "找不到定義。";
+                    } catch (error) { return "無法載入定義。"; }
+                }
+
+                function quiz_parseCsvData(csv) {
+                    return csv.split('\n').slice(1).map(line => {
+                        const parts = line.split(',');
+                        if (parts.length < 5) return null;
+                        return { english: parts[3]?.trim() || '', chinese: parts[4]?.trim() || '' };
+                    }).filter(item => item && item.english && item.chinese);
+                }
+
+                async function quiz_startTest() {
+                    synth.cancel();
+                    let allWords = quiz_parseCsvData(wordsTextarea.value);
+                    if (allWords.length === 0) {
+                        statusMessage.textContent = '請輸入有效的單字列表。'; return;
+                    }
+                    wordList = allWords.length > 10
+                        ? [...allWords].sort(() => 0.5 - Math.random()).slice(0, 10)
+                        : allWords;
+                    
+                    statusMessage.textContent = allWords.length > 10 
+                        ? `從 ${allWords.length} 個單字中隨機選取 10 個。`
+                        : `成功載入 ${wordList.length} 個單字。`;
+
+                    currentIndex = 0;
+                    startBtn.style.display = 'none';
+                    testSoundBtn.style.display = 'none';
+                    stopBtn.style.display = 'inline-block';
+                    repeatBtn.style.display = 'inline-block';
+                    answerInput.style.display = 'block';
+                    submitBtn.style.display = 'inline-block';
+                    resultMessage.style.display = 'none';
+                    restartBtn.style.display = 'none';
+                    await quiz_nextWord();
+                }
+
+                async function quiz_nextWord() {
+                    if (currentIndex >= wordList.length) {
+                        statusMessage.textContent = '測驗結束！';
+                        synth.cancel();
+                        answerInput.style.display = 'none';
+                        submitBtn.style.display = 'none';
+                        nextBtn.style.display = 'none';
+                        repeatBtn.style.display = 'none';
+                        restartBtn.style.display = 'inline-block';
+                        definitionDisplay.style.display = 'none';
+                        wordImage.style.display = 'none';
+                        return;
+                    }
+                    const current = wordList[currentIndex];
+                    synth.cancel();
+                    answerInput.value = ''; answerInput.focus();
+                    resultMessage.style.display = 'none';
+                    wordDisplay.style.display = 'none';
+                    wordImage.style.display = 'none';
+                    statusMessage.textContent = `${current.chinese} (${currentIndex + 1}/${wordList.length})`;
+                    definitionDisplay.textContent = '正在查找定義...';
+                    definitionDisplay.style.display = 'block';
+                    quiz_speak(current.english, 'en-US');
+                    definitionDisplay.textContent = `提示: ${await quiz_fetchDefinition(current.english)}`;
+                    wordImage.src = `https://loremflickr.com/300/200/${current.english}?random=${Date.now()}`;
+                    wordImage.onload = () => { wordImage.style.display = 'block'; };
+                }
+                
+                function quiz_handleSubmit() {
+                    const current = wordList[currentIndex];
+                    const isCorrect = answerInput.value.trim().toLowerCase() === current.english.trim().toLowerCase();
+                    synth.cancel();
+                    wordDisplay.textContent = current.english;
+                    wordDisplay.style.display = 'block';
+                    resultMessage.textContent = isCorrect ? '正確！' : `錯誤！正確答案是：${current.english}`;
+                    resultMessage.className = `quiz-message-box ${isCorrect ? 'quiz-correct' : 'quiz-incorrect'}`;
+                    resultMessage.style.display = 'block';
+                    nextBtn.style.display = 'inline-block';
+                    submitBtn.style.display = 'none';
+                    currentIndex++;
+                }
+
+                async function quiz_loadFromUrl() {
+                    const url = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRYsC9ad7RJwOibX_RaEJuN58NPM8u26LLyUkD6ktcQ9w6Lo3wQtk669pQkJK-eo7QzyTWaiG0mgsmI/pub?output=csv';
+                    statusMessage.textContent = '單字列表正在自動載入中...';
+                    try {
+                        const response = await fetch(url);
+                        if (!response.ok) throw new Error(`HTTP 錯誤! 狀態碼: ${response.status}`);
+                        const csvContent = await response.text();
+                        wordsTextarea.value = csvContent;
+                        const parsedList = quiz_parseCsvData(csvContent);
+                        statusMessage.textContent = `成功載入 ${parsedList.length} 個單字。請點擊「開始測驗」。`;
+                        startBtn.style.display = 'inline-block';
+                        testSoundBtn.style.display = 'inline-block';
+                    } catch (error) {
+                        statusMessage.textContent = `載入失敗: ${error.message}`;
+                    }
+                }
+                
+                function quiz_resetApp() {
+                    startBtn.style.display = 'inline-block';
+                    testSoundBtn.style.display = 'inline-block';
+                    stopBtn.style.display = 'none';
+                    nextBtn.style.display = 'none';
+                    repeatBtn.style.display = 'none';
+                    answerInput.style.display = 'none';
+                    submitBtn.style.display = 'none';
+                    resultMessage.style.display = 'none';
+                    restartBtn.style.display = 'none';
+                    wordDisplay.style.display = 'none';
+                    definitionDisplay.style.display = 'none';
+                    wordImage.style.display = 'none';
+                    quiz_loadFromUrl();
+                }
+
+                startBtn.addEventListener('click', quiz_startTest);
+                stopBtn.addEventListener('click', () => synth.cancel());
+                nextBtn.addEventListener('click', () => {
+                    nextBtn.style.display = 'none';
+                    submitBtn.style.display = 'inline-block';
+                    quiz_nextWord();
+                });
+                repeatBtn.addEventListener('click', () => {
+                    if (wordList[currentIndex]) quiz_speak(wordList[currentIndex].english, 'en-US');
+                });
+                submitBtn.addEventListener('click', quiz_handleSubmit);
+                answerInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        if (submitBtn.style.display !== 'none') quiz_handleSubmit();
+                        else if (nextBtn.style.display !== 'none') nextBtn.click();
+                    }
+                });
+                testSoundBtn.addEventListener('click', () => quiz_speak('Let\'s start!', 'en-US'));
+                restartBtn.addEventListener('click', quiz_resetApp);
+                rateSlider.addEventListener('input', () => { rateVal.textContent = rateSlider.value; });
+                pitchSlider.addEventListener('input', () => { pitchVal.textContent = pitchSlider.value; });
+
+                synth.onvoiceschanged = quiz_populateVoiceList;
+                quiz_populateVoiceList();
+                quiz_loadFromUrl();
+            }
+
+            // --- INITIALIZE APPS ---
+            initDictionaryApp();
+            // Quiz app is initialized on first tab click
+        });
+    </script>
+</body>
+</html>
+
+
+
